@@ -322,7 +322,7 @@ class Plugin(Base):
             raise PluginError(f"{pb} isn't in a playbook folder ({', '.join(self.settings.get('playbook_dirs') or ['playbooks'])})")
         if not path.is_file():
             raise PluginError(f"playbook {pb} not found")
-        limit = (params.get("limit") or "").strip()
+        limit = (params.get("targets") or "").strip()
         if not limit and self.settings.get("require_limit", True):
             raise PluginError("give a limit (hosts or groups); write 'all' to run on every host")
         return pb, limit, (params.get("tags") or "").strip()

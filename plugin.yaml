@@ -50,7 +50,7 @@ actions:
     description: "A playbook of the repository as it is, with its own inventory and ansible.cfg if set. Plan = --check --diff at the current commit, apply = the real run at that same commit"
     params:
       - {key: playbook, label: Playbook, type: string, required: true, placeholder: ansible/playbooks/base.yml}
-      - {key: limit, label: Limit (hosts or groups), type: string, placeholder: vm-internal-docker-01}
+      - {key: targets, label: Hosts or groups (--limit), type: string, placeholder: vm-internal-docker-01}
       - {key: tags, label: Tags, type: string}
   - id: command
     label: Run a command
