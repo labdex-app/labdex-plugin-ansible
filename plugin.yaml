@@ -5,7 +5,7 @@ tags: [ansible, automation]
 provides: [features]
 version: "1.1"
 labdex: ">=1.3,<2"
-description: Runs the playbooks and roles of each host's features, with the feature tree's merged variables. Plan = --check --diff, apply = the real run. Also runs single commands and package installs on a host.
+description: Runs the playbooks and roles of each host's features, with the feature tree's merged variables, and any playbook of a repository as it is (its own inventory, ansible.cfg, Galaxy requirements and SOPS files). Plan = --check --diff, apply = the real run. Also runs single commands and package installs on a host.
 settings:
   - {key: source, label: Playbooks come from, type: select, default: folder, options: [folder, git]}
   - {key: path, label: Folder, type: string, default: /data/ansible, help: "Folder with playbooks (and roles/ for roles). For git: where the checkout goes; empty = inside labdex's data folder."}
@@ -20,6 +20,14 @@ settings:
   - {key: vault_password, label: Ansible Vault password, type: secret, help: "For files encrypted with ansible-vault in the playbooks. Pick a global secret to share it."}
   - {key: vault_id, label: Vault id, type: string, help: "Only if your files use a vault id (ansible-vault --vault-id NAME@…)"}
   - {key: plan_with_check, label: Plan with --check --diff, type: bool, default: true, help: Turn off for playbooks that can't run in check mode; the plan then only lists what would run}
+  - {key: git_known_hosts, label: Git server host keys, type: text, help: "known_hosts lines of the git server (ssh-keyscan gitlab.com). With them the host key is checked; without, the first key seen is accepted"}
+  - {key: inventory_source, label: Inventory for playbook runs, type: select, default: labdex, options: [labdex, repository, both], help: "labdex: the inventory labdex generates. repository: the repository's own inventory below. both: labdex's first, the repository's after it (the repository wins on conflicts)"}
+  - {key: inventory_paths, label: Repository inventories, type: list, help: "Paths in the repository, e.g. ansible/inventory/home. Several are read in order"}
+  - {key: ansible_cfg, label: Repository ansible.cfg, type: string, help: "Path in the repository, e.g. ansible.cfg. Its host key checking setting is overridden by 'Check SSH host keys'"}
+  - {key: requirements, label: Galaxy requirements, type: string, help: "Path in the repository, e.g. ansible/requirements.yml. Installed before each plan into labdex's data folder, once per version of the file"}
+  - {key: playbook_dirs, label: Playbook folders, type: list, default: [playbooks], help: "Folders in the repository whose playbooks 'Run a playbook' may start, e.g. ansible/playbooks"}
+  - {key: require_limit, label: Playbook runs need a limit, type: bool, default: true, help: "A run names the hosts or groups it is for (--limit); 'all' must be written out"}
+  - {key: sops_age_key, label: SOPS age key, type: secret, help: "For SOPS-encrypted files in the repository (community.sops). Use a key only for what Ansible needs, not your Flux key"}
 host_settings:
   - {key: ssh_user, label: SSH user for this host, type: string}
   - {key: port, label: SSH port, type: int}
@@ -33,6 +41,17 @@ actions:
     params:
       - {key: feature, label: Only this feature (and below), type: string}
   - {id: host_features, label: Apply this host's features, mode: plan, scope: host}
+  - {id: playbooks, label: List playbooks, mode: run, description: "The playbooks 'Run a playbook' may start, from the playbook folders"}
+  - id: playbook
+    label: Run a playbook
+    mode: plan
+    approval: always
+    schedulable: true
+    description: "A playbook of the repository as it is, with its own inventory and ansible.cfg if set. Plan = --check --diff at the current commit, apply = the real run at that same commit"
+    params:
+      - {key: playbook, label: Playbook, type: string, required: true, placeholder: ansible/playbooks/base.yml}
+      - {key: targets, label: Hosts or groups (--limit), type: string, placeholder: vm-internal-docker-01}
+      - {key: tags, label: Tags, type: string}
   - id: command
     label: Run a command
     mode: run
